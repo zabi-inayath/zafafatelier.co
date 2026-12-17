@@ -645,7 +645,7 @@ const VideoHero = ({ onUnlock, invitation }) => {
     >
       <video
         ref={videoRef}
-        src={invitation?.images?.openingVideo || "/templates/template2/openingdemo.mp4"}
+        src={"/templates/template2/openingdemo.mp4"}
         preload="auto"
         className="absolute inset-0 w-full h-full object-cover"
         playsInline
@@ -659,9 +659,7 @@ const VideoHero = ({ onUnlock, invitation }) => {
           onClick={handleTap}
         >
           <DotMatrixLoader text="PREPARING YOUR INVITATION" />
-          <p className="mt-4 text-[11px] text-white/50 tracking-widest uppercase animate-pulse">
-            Tap anywhere to open
-          </p>
+          
         </div>
       )}
 

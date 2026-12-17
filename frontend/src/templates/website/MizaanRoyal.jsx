@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import {
   RiCalendarLine,
@@ -28,6 +29,25 @@ import { PiClockCountdownBold } from "react-icons/pi";
 import { FaDirections } from "react-icons/fa";
 import { HiGiftTop } from "react-icons/hi2";
 import { normalizeInvitation } from '../data/sampleData';
+import IPhone18DemoStage from '../common/IPhone18Frame';
+
+function useIsDesktop(minWidth = 1024) {
+  const [isDesktop, setIsDesktop] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    return window.matchMedia(`(min-width: ${minWidth}px)`).matches;
+  });
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const mediaQuery = window.matchMedia(`(min-width: ${minWidth}px)`);
+    const updateMatch = (event) => setIsDesktop(event.matches);
+
+    mediaQuery.addEventListener('change', updateMatch);
+    return () => mediaQuery.removeEventListener('change', updateMatch);
+  }, [minWidth]);
+
+  return isDesktop;
+}
 
 // --- STYLES ---
 const MizaStyle = () => (
@@ -139,7 +159,7 @@ const MizaStyle = () => (
 );
 
 // --- CELEBRATION COMPONENT ---
-const Celebration = () => {
+const Celebration = ({ contained = false }) => {
   const [particles, setParticles] = useState([]);
 
   useEffect(() => {
@@ -155,7 +175,7 @@ const Celebration = () => {
   }, []);
 
   return (
-    <div className="fixed inset-0 pointer-events-none z-[100] overflow-hidden">
+    <div className={`${contained ? 'absolute' : 'fixed'} inset-0 pointer-events-none z-[100] overflow-hidden`}>
       {particles.map(p => (
         <div
           key={p.id}
@@ -230,10 +250,8 @@ const ScratchCard = ({ children, onReveal }) => {
     };
 
     const drawCover = () => {
-      const rect = container.getBoundingClientRect();
-
-      width = rect.width;
-      height = rect.height;
+      width = container.clientWidth;
+      height = container.clientHeight;
       dpr = Math.min(window.devicePixelRatio || 1, 2);
 
       if (!width || !height) return;
@@ -404,10 +422,12 @@ const ScratchCard = ({ children, onReveal }) => {
     if (!canvas || revealedRef.current) return;
 
     const rect = canvas.getBoundingClientRect();
+    const scaleX = rect.width ? canvas.clientWidth / rect.width : 1;
+    const scaleY = rect.height ? canvas.clientHeight / rect.height : 1;
 
-    // Coordinates stay in CSS pixels, matching the drawing context.
-    const x = event.clientX - rect.left;
-    const y = event.clientY - rect.top;
+    // Coordinates stay in CSS pixels, matching the drawing context even when scaled.
+    const x = (event.clientX - rect.left) * scaleX;
+    const y = (event.clientY - rect.top) * scaleY;
 
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
@@ -491,7 +511,7 @@ const ScratchCard = ({ children, onReveal }) => {
 };
 
 // --- VIDEO HERO COMPONENT ---
-const VideoHero = ({ onUnlock, invitation }) => {
+const VideoHero = ({ onUnlock, invitation, scrollContainerRef = null }) => {
   const [isPlaying, setIsPlaying] = useState(false);
   const [isOpening, setIsOpening] = useState(false);
   const [isUnlocked, setIsUnlocked] = useState(false);
@@ -632,15 +652,22 @@ const VideoHero = ({ onUnlock, invitation }) => {
 
   const handleScrollDown = (e) => {
     e.stopPropagation();
-    window.scrollTo({
-      top: window.innerHeight,
-      behavior: 'smooth'
-    });
+    if (scrollContainerRef?.current) {
+      scrollContainerRef.current.scrollTo({
+        top: scrollContainerRef.current.clientHeight,
+        behavior: 'smooth'
+      });
+    } else {
+      window.scrollTo({
+        top: window.innerHeight,
+        behavior: 'smooth'
+      });
+    }
   };
 
   return (
     <div
-      className="relative w-full h-screen bg-[#010610] cursor-pointer z-[50] flex flex-col items-center overflow-hidden touch-manipulation"
+      className="relative w-full h-[var(--mizaan-vh,100vh)] bg-[#010610] cursor-pointer z-[50] flex flex-col items-center overflow-hidden touch-manipulation"
       onClick={handleTap}
     >
       <video
@@ -659,9 +686,7 @@ const VideoHero = ({ onUnlock, invitation }) => {
           onClick={handleTap}
         >
           <DotMatrixLoader text="PREPARING YOUR INVITATION" />
-          <p className="mt-4 text-[11px] text-white/50 tracking-widest uppercase animate-pulse">
-            Tap anywhere to open
-          </p>
+        
         </div>
       )}
 
@@ -673,7 +698,7 @@ const VideoHero = ({ onUnlock, invitation }) => {
           }`}
         >
           {!isOpening && (
-            <div className="DXRigraf text-[#d4af37] font-serif text-lg sm:text-xl tracking-widest uppercase border border-[#d4af37]/50 px-8 py-3.5 rounded-full backdrop-blur-md bg-black/50 shadow-[0_0_25px_rgba(212,175,55,0.25)] animate-pulse">
+            <div className="DXRigraf text-[#d4af37] font-serif text-lg @min-[640px]:text-xl tracking-widest uppercase border border-[#d4af37]/50 px-8 py-3.5 rounded-full backdrop-blur-md bg-black/50 shadow-[0_0_25px_rgba(212,175,55,0.25)] animate-pulse">
               Tap to Open
             </div>
           )}
@@ -682,11 +707,11 @@ const VideoHero = ({ onUnlock, invitation }) => {
 
       {/* Invitation Card Revealed after 3 seconds with smooth scale up */}
       {isUnlocked && (
-        <div className="relative mt-35 z-30 max-w-sm sm:max-w-md w-[88%] px-5 py-6 sm:px-8 sm:py-7 rounded-2xl text-center animate-scale-up select-none pointer-events-auto">
+        <div className="relative mt-35 z-30 max-w-sm @min-[640px]:max-w-md w-[88%] px-5 py-6 @min-[640px]:px-8 @min-[640px]:py-7 rounded-2xl text-center animate-scale-up select-none pointer-events-auto">
           {/* 1. Top Bismillah (pops up first) */}
           <div className="pop-item-1">
             <p
-              className="text-2xl sm:text-3xl text-[#082115] font-normal leading-relaxed tracking-wide mb-1"
+              className="text-2xl @min-[640px]:text-3xl text-[#082115] font-normal leading-relaxed tracking-wide mb-1"
               style={{ fontFamily: 'Amiri, serif' }}
             >
               {invitation?.content?.bismillah || 'بِسْمِ ٱللَّٰهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ'}
@@ -704,17 +729,17 @@ const VideoHero = ({ onUnlock, invitation }) => {
           {/* 3. Groom & Bride Names (pops up third) */}
           <div className="pop-item-3 my-3 space-y-0.5 mt-10">
             <h2
-              className="text-3xl DXRigraf md:text-4xl font-serif text-[#082215] tracking-wide"
+              className="text-3xl DXRigraf @min-[768px]:text-4xl font-serif text-[#082215] tracking-wide"
             >
               {invitation?.groomName || 'Zayd Ibrahim'}
             </h2>
             <div className="flex items-center justify-center gap-3 py-0.5">
               <span className="h-px w-8 bg-[#9e7d3b]/50" />
-              <span className="text-lg sm:text-xl text-[#9e7d3b] font-serif italic">&amp;</span>
+              <span className="text-lg @min-[640px]:text-xl text-[#9e7d3b] font-serif italic">&amp;</span>
               <span className="h-px w-8 bg-[#9e7d3b]/50" />
             </div>
             <h2
-              className="text-3xl DXRigraf md:text-4xl text-[#082215] tracking-wide"
+              className="text-3xl DXRigraf @min-[768px]:text-4xl text-[#082215] tracking-wide"
             >
               {invitation?.brideName || 'Maryam Al-Zahra'}
             </h2>
@@ -755,11 +780,18 @@ const VideoHero = ({ onUnlock, invitation }) => {
   );
 };
 
-// --- MAIN INVITATION COMPONENT ---
-export default function MizaanRoyal({ isPreview = false, invitation = null }) {
+// --- INVITATION CONTENT ---
+function MizaanRoyalContent({
+  invitation = null,
+  isFramed = false,
+  scrollContainerRef = null,
+  effectsOverlayEl = null,
+  onUnlockChange = null,
+}) {
   const inv = normalizeInvitation(invitation);
   const nikahEvent = inv.events?.find(e => e.type === 'nikah') || inv.events?.[0];
   const walimaEvent = inv.events?.find(e => e.type === 'walima') || inv.events?.[1];
+  const contentRootRef = useRef(null);
 
   // Dynamic wedding date for live countdown
   const weddingDate = nikahEvent?.date
@@ -770,6 +802,10 @@ export default function MizaanRoyal({ isPreview = false, invitation = null }) {
   const [hasOpenedEnvelope, setHasOpenedEnvelope] = useState(false);
   const [hasRevealedDate, setHasRevealedDate] = useState(false);
   const [celebrationKey, setCelebrationKey] = useState(0);
+
+  useEffect(() => {
+    onUnlockChange?.(hasOpenedEnvelope);
+  }, [hasOpenedEnvelope, onUnlockChange]);
 
   const handleDateReveal = useCallback(() => {
     setHasRevealedDate(true);
@@ -800,20 +836,25 @@ export default function MizaanRoyal({ isPreview = false, invitation = null }) {
   // Scroll Reveal Hook
   useEffect(() => {
     if (!hasOpenedEnvelope) return;
+    const root = isFramed ? scrollContainerRef?.current || null : null;
     const observer = new IntersectionObserver((entries) => {
       entries.forEach(entry => {
         if (entry.isIntersecting) {
           entry.target.classList.add('is-revealed');
         }
       });
-    }, { threshold: 0.15, rootMargin: '0px 0px -50px 0px' });
+    }, { root, threshold: 0.12, rootMargin: '0px 0px -30px 0px' });
 
-    setTimeout(() => {
-      document.querySelectorAll('.reveal-on-scroll').forEach(el => observer.observe(el));
+    const timer = window.setTimeout(() => {
+      const scope = contentRootRef.current || document;
+      scope.querySelectorAll('.reveal-on-scroll').forEach(el => observer.observe(el));
     }, 100);
 
-    return () => observer.disconnect();
-  }, [hasOpenedEnvelope]);
+    return () => {
+      window.clearTimeout(timer);
+      observer.disconnect();
+    };
+  }, [hasOpenedEnvelope, isFramed, scrollContainerRef]);
 
   // Ambient Audio Player state
   const [isPlaying, setIsPlaying] = useState(false);
@@ -838,8 +879,16 @@ const handleConfirmRsvp = (e) => {
   const button = e.currentTarget;
   const rect = button.getBoundingClientRect();
 
-  const originX = rect.left + rect.width / 2;
-  const originY = rect.top + rect.height / 2;
+  let originX = rect.left + rect.width / 2;
+  let originY = rect.top + rect.height / 2;
+
+  if (isFramed && effectsOverlayEl) {
+    const overlayRect = effectsOverlayEl.getBoundingClientRect();
+    const scaleX = overlayRect.width ? effectsOverlayEl.clientWidth / overlayRect.width : 1;
+    const scaleY = overlayRect.height ? effectsOverlayEl.clientHeight / overlayRect.height : 1;
+    originX = (originX - overlayRect.left) * scaleX;
+    originY = (originY - overlayRect.top) * scaleY;
+  }
 
   setRsvpCount((prev) => prev + 1);
 
@@ -952,15 +1001,51 @@ const handleConfirmRsvp = (e) => {
     setTimeout(() => window.open(whatsappUrl, '_blank'), 600);
   };
 
+  const celebrationLayer = hasRevealedDate ? <Celebration key={celebrationKey} contained={isFramed} /> : null;
+
+  const partyLayer = partyParticles.length > 0 ? (
+    <div className={`${isFramed ? 'absolute' : 'fixed'} inset-0 pointer-events-none z-[250] overflow-hidden`}>
+      {partyParticles.map((p) => (
+        <div
+          key={p.id}
+          className="absolute animate-party-bomb"
+          style={{
+            left: `${p.x}px`,
+            top: `${p.y}px`,
+            width: p.shape === 'ribbon' ? `${p.size * 0.45}px` : `${p.size}px`,
+            height: p.shape === 'ribbon' ? `${p.size * 2.2}px` : `${p.size}px`,
+            backgroundColor: p.color,
+            borderRadius: p.shape === 'circle' ? '50%' : p.shape === 'ribbon' ? '2px' : '3px',
+            transform: p.shape === 'diamond' ? 'rotate(45deg)' : 'none',
+            boxShadow: `0 0 10px ${p.color}80`,
+            '--dx': `${p.dx}px`,
+            '--dy': `${p.dy}px`,
+            '--rot': `${p.rotation}deg`,
+            '--duration': `${p.duration}s`,
+          }}
+        />
+      ))}
+    </div>
+  ) : null;
+
   return (
-    <div className={`min-h-screen bg-white text-[#193b2b] relative overflow-x-clip selection:bg-[#d4af37]/30 selection:text-[#C49A45] ${!hasOpenedEnvelope ? 'h-screen overflow-hidden' : ''}`}>
+    <div
+      ref={contentRootRef}
+      className={`@container min-h-[var(--mizaan-vh,100vh)] bg-white text-[#193b2b] relative overflow-x-clip selection:bg-[#d4af37]/30 selection:text-[#C49A45] ${!hasOpenedEnvelope ? 'h-[var(--mizaan-vh,100vh)] overflow-hidden' : ''}`}
+    >
       <MizaStyle />
 
       {/* Permanent Video Hero Layer */}
-      <VideoHero onUnlock={() => setHasOpenedEnvelope(true)} invitation={inv} />
+      <VideoHero
+        onUnlock={() => setHasOpenedEnvelope(true)}
+        invitation={inv}
+        scrollContainerRef={isFramed ? scrollContainerRef : null}
+      />
 
-      {/* Experience Layers */}
-      {hasRevealedDate && <Celebration key={celebrationKey} />}
+      {/* Experience Layers (portaled into screen overlay when inside desktop iPhone frame) */}
+      {isFramed
+        ? (effectsOverlayEl ? createPortal(celebrationLayer, effectsOverlayEl) : null)
+        : celebrationLayer}
 
       {/* Repeating Background across all sections (Fit to full screen, not fixed, duplicated until end, reduced opacity in white) */}
       <div className="absolute inset-0 w-full h-full bg-white z-0 pointer-events-none overflow-hidden">
@@ -969,7 +1054,7 @@ const handleConfirmRsvp = (e) => {
           style={{
             backgroundImage: "url('/templates/template1/background.png')",
             backgroundRepeat: 'repeat-y',
-            backgroundSize: '100% 100vh',
+            backgroundSize: '100% var(--mizaan-vh, 100vh)',
             backgroundPosition: 'top center'
           }}
         />
@@ -977,7 +1062,7 @@ const handleConfirmRsvp = (e) => {
 
       <div className={`relative z-10 transition-opacity duration-1000 ${hasOpenedEnvelope ? 'opacity-100' : 'opacity-0'}`}>
         {/* HERO SECTION */}
-        <header className="pt-5 pb-10 px-6 text-center max-w-4xl mx-auto">
+        <header className={`${isFramed ? 'pt-14' : 'pt-5'} pb-10 px-6 text-center max-w-4xl mx-auto`}>
           <div className="inline-flex flex-col items-center mb-4 reveal-on-scroll stagger-1">
             <div className="w-16 h-px bg-gradient-to-r from-transparent via-[#d4af37]/60 to-transparent mb-3" />
             <p className="text-lg dm-sans text-[#123F36] font-semibold">
@@ -1008,17 +1093,17 @@ const handleConfirmRsvp = (e) => {
 
           <div className="py-3 reveal-on-scroll stagger-2">
             <div className="space-y-2">
-              <h1 className="text-4xl sm:text-7xl arizonia-regular text-[#123F36] tracking-wide">{inv.groomName}</h1>
-              <p className="text-2xl sm:text-2xl text-[#C49A45] font-light pt-4" style={{ fontFamily: 'Amiri, serif' }}>{inv.groomArabic}</p>
+              <h1 className="text-4xl @min-[640px]:text-7xl arizonia-regular text-[#123F36] tracking-wide">{inv.groomName}</h1>
+              <p className="text-2xl @min-[640px]:text-2xl text-[#C49A45] font-light pt-4" style={{ fontFamily: 'Amiri, serif' }}>{inv.groomArabic}</p>
 
               <div className="flex items-center justify-center gap-4 pt-2">
-                <span className="h-px w-16 sm:w-24 bg-gradient-to-r from-transparent to-[#C49A45]/60" />
-                <span className="text-2xl sm:text-3xl text-[#C49A45] font-serif italic">&amp;</span>
-                <span className="h-px w-16 sm:w-24 bg-gradient-to-l from-transparent to-[#C49A45]/60" />
+                <span className="h-px w-16 @min-[640px]:w-24 bg-gradient-to-r from-transparent to-[#C49A45]/60" />
+                <span className="text-2xl @min-[640px]:text-3xl text-[#C49A45] font-serif italic">&amp;</span>
+                <span className="h-px w-16 @min-[640px]:w-24 bg-gradient-to-l from-transparent to-[#C49A45]/60" />
               </div>
 
-              <h1 className="text-4xl sm:text-7xl arizonia-regular text-[#123F36] tracking-wide">{inv.brideName}</h1>
-              <p className="text-2xl sm:text-2xl text-[#C49A45] font-light pt-4" style={{ fontFamily: 'Amiri, serif' }}>{inv.brideArabic}</p>
+              <h1 className="text-4xl @min-[640px]:text-7xl arizonia-regular text-[#123F36] tracking-wide">{inv.brideName}</h1>
+              <p className="text-2xl @min-[640px]:text-2xl text-[#C49A45] font-light pt-4" style={{ fontFamily: 'Amiri, serif' }}>{inv.brideArabic}</p>
             </div>
           </div>
         </header>
@@ -1047,7 +1132,7 @@ const handleConfirmRsvp = (e) => {
               </div>
 
               {/* Countdown */}
-              <div className="grid grid-cols-4 gap-3 sm:gap-5 w-full">
+              <div className="grid grid-cols-4 gap-3 @min-[640px]:gap-5 w-full">
                 {[
                   { label: 'Days', value: timeLeft.days },
                   { label: 'Hours', value: timeLeft.hours },
@@ -1056,13 +1141,13 @@ const handleConfirmRsvp = (e) => {
                 ].map((item) => (
                   <div
                     key={item.label}
-                    className="flex flex-col items-center justify-center py-5 sm:py-6 rounded-xl bg-[#f8f5ed]/80 border border-[#b9a17a]/25 shadow-sm"
+                    className="flex flex-col items-center justify-center py-5 @min-[640px]:py-6 rounded-xl bg-[#f8f5ed]/80 border border-[#b9a17a]/25 shadow-sm"
                   >
-                    <p className="text-2xl sm:text-3xl font-medium text-[#193b2b] tracking-tight tabular-nums">
+                    <p className="text-2xl @min-[640px]:text-3xl font-medium text-[#193b2b] tracking-tight tabular-nums">
                       {String(item.value).padStart(2, '0')}
                     </p>
 
-                    <p className="text-[9px] sm:text-[10px] uppercase tracking-[0.18em] text-[#8a795c] mt-2 font-medium">
+                    <p className="text-[9px] @min-[640px]:text-[10px] uppercase tracking-[0.18em] text-[#8a795c] mt-2 font-medium">
                       {item.label}
                     </p>
                   </div>
@@ -1081,13 +1166,13 @@ const handleConfirmRsvp = (e) => {
         </section>
 
         {/* ITINERARY */}
-        <section className="max-w-5xl mx-auto px-4 sm:px-6 py-20 reveal-on-scroll">
+        <section className="max-w-5xl mx-auto px-4 @min-[640px]:px-6 py-20 reveal-on-scroll">
           {/* Section Header */}
           <div className="text-center mb-8">
             <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#123F36]/5 border border-[#B9A17A]/30 text-[#A67B2E] text-[10px] uppercase font-bold tracking-[0.25em] mb-3 shadow-xs">
               Occasion Details
             </div>
-            <h2 className="text-3xl sm:text-5xl dm-sans font-semibold text-[#123F36] tracking-tight">
+            <h2 className="text-3xl @min-[640px]:text-5xl dm-sans font-semibold text-[#123F36] tracking-tight">
               Venue & Timings
             </h2>
             <div className="flex items-center justify-center gap-3 mt-4">
@@ -1098,7 +1183,7 @@ const handleConfirmRsvp = (e) => {
           </div>
 
           {/* Celebration Cards Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-10">
+          <div className="grid grid-cols-1 @min-[768px]:grid-cols-2 gap-8 @min-[1024px]:gap-10">
 
             {/* PART I: NIKAH CEREMONY */}
             <div className="group relative w-full overflow-hidden rounded-[28px] border border-[#B9A17A]/30 bg-[#123F36] p-6 shadow-[0_12px_40px_-16px_rgba(18,63,54,0.3)] transition-all duration-500 hover:border-[#C49A45]/60">
@@ -1108,7 +1193,7 @@ const handleConfirmRsvp = (e) => {
                 {/* Header */}
                 <div className="flex items-center justify-between gap-4 px-1 pb-1">
                   <div>
-                    <h3 className="font-poppins text-2xl font-medium tracking-tight text-[#FAF8F5] sm:text-2xl">
+                    <h3 className="font-poppins text-2xl font-medium tracking-tight text-[#FAF8F5] @min-[640px]:text-2xl">
                       Nikah Ceremony
                     </h3>
                   </div>
@@ -1130,7 +1215,7 @@ const handleConfirmRsvp = (e) => {
 
                     <div className="text-center">
 
-                      <p className="text-md font-semibold leading-5 text-[#193B2B] sm:text-base">
+                      <p className="text-md font-semibold leading-5 text-[#193B2B] @min-[640px]:text-base">
                         28 <br />November <br /> 2026
                       </p>
 
@@ -1141,7 +1226,7 @@ const handleConfirmRsvp = (e) => {
                   </div>
 
                   {/* Time Card */}
-                  <div className="flex min-h-[145px] flex-col items-center justify-center rounded-2xl border border-white/50 bg-[#FAF8F5] p-4 sm:p-5">
+                  <div className="flex min-h-[145px] flex-col items-center justify-center rounded-2xl border border-white/50 bg-[#FAF8F5] p-4 @min-[640px]:p-5">
 
                     <div className="flex text-[#123F36]">
                       <PiClockCountdownBold size={40} />
@@ -1149,7 +1234,7 @@ const handleConfirmRsvp = (e) => {
 
                     <div className="mt-4 text-center">
 
-                      <p className="text-lg font-semibold leading-5 text-[#193B2B] sm:text-xl">
+                      <p className="text-lg font-semibold leading-5 text-[#193B2B] @min-[640px]:text-xl">
                         11:30 AM
                       </p>
 
@@ -1161,7 +1246,7 @@ const handleConfirmRsvp = (e) => {
                 </div>
 
                 {/* Venue Card */}
-                <div className="rounded-2xl border border-white/50 bg-[#FAF8F5]  p-4 sm:p-5">
+                <div className="rounded-2xl border border-white/50 bg-[#FAF8F5] p-4 @min-[640px]:p-5">
                   <div className="flex items-center gap-3">
                     <div className="flex text-[#123F36]">
                       {/* <i className="fa-solid fa-hotel text-4xl"></i> */}
@@ -1220,7 +1305,7 @@ const handleConfirmRsvp = (e) => {
                 {/* Header */}
                 <div className="flex items-center justify-between gap-4 px-1 pb-1">
                   <div>
-                    <h3 className="font-poppins text-xl font-medium tracking-tight text-[#FAF8F5] sm:text-2xl">
+                    <h3 className="font-poppins text-xl font-medium tracking-tight text-[#FAF8F5] @min-[640px]:text-2xl">
                       Walima Reception
                     </h3>
                   </div>
@@ -1242,7 +1327,7 @@ const handleConfirmRsvp = (e) => {
 
                     <div className="text-center">
 
-                      <p className="text-md font-semibold leading-5 text-[#193B2B] sm:text-base">
+                      <p className="text-md font-semibold leading-5 text-[#193B2B] @min-[640px]:text-base">
                         29 <br />November <br /> 2026
                       </p>
 
@@ -1253,7 +1338,7 @@ const handleConfirmRsvp = (e) => {
                   </div>
 
                   {/* Time Card */}
-                  <div className="flex min-h-[145px] flex-col items-center justify-center rounded-2xl border border-white/50 bg-[#FAF8F5] p-4 sm:p-5">
+                  <div className="flex min-h-[145px] flex-col items-center justify-center rounded-2xl border border-white/50 bg-[#FAF8F5] p-4 @min-[640px]:p-5">
 
                     <div className="flex text-[#123F36]">
                       <PiClockCountdownBold size={40} />
@@ -1261,7 +1346,7 @@ const handleConfirmRsvp = (e) => {
 
                     <div className="mt-4 text-center">
 
-                      <p className="text-lg font-semibold leading-5 text-[#193B2B] sm:text-xl">
+                      <p className="text-lg font-semibold leading-5 text-[#193B2B] @min-[640px]:text-xl">
                         07:30 PM
                       </p>
 
@@ -1273,7 +1358,7 @@ const handleConfirmRsvp = (e) => {
                 </div>
 
                 {/* Venue Card */}
-                <div className="rounded-2xl border border-white/50 bg-[#FAF8F5] p-4 sm:p-5">
+                <div className="rounded-2xl border border-white/50 bg-[#FAF8F5] p-4 @min-[640px]:p-5">
                   <div className="flex items-center gap-3">
                     <div className="flex text-[#123F36]">
                       <i className="fa-solid fa-hotel text-4xl"></i>
@@ -1326,12 +1411,12 @@ const handleConfirmRsvp = (e) => {
 
         {/* DUA */}
         <section className="max-w-3xl mx-auto px-6 py-12 text-center reveal-on-scroll">
-          <div className="p-8 sm:p-10 rounded-3xl bg-[#FAF8F5]/70 border border-[#C49A45]/25 shadow-2xl backdrop-blur-xl">
+          <div className="p-8 @min-[640px]:p-10 rounded-3xl bg-[#FAF8F5]/70 border border-[#C49A45]/25 shadow-2xl backdrop-blur-xl">
             <p className="text-[10px] uppercase tracking-[0.3em] text-[#C49A45] font-semibold mb-3">Prophetic Sunnah Dua for The Newlyweds</p>
-            <p className="text-2xl sm:text-3xl md:text-4xl text-[#123F36] font-normal my-4 leading-relaxed" style={{ fontFamily: 'Amiri, serif' }}>
+            <p className="text-2xl @min-[640px]:text-3xl @min-[768px]:text-4xl text-[#123F36] font-normal my-4 leading-relaxed" style={{ fontFamily: 'Amiri, serif' }}>
               بَارَكَ اللَّهُ لَكَ وَبَارَكَ عَلَيْكَ وَجَمَعَ بَيْنَكُمَا فِي خَيْرٍ
             </p>
-            <p className="text-xs sm:text-sm text-[#C49A45] font-mono italic">
+            <p className="text-xs @min-[640px]:text-sm text-[#C49A45] font-mono italic">
               &ldquo;Barakallahu laka wa baraka &lsquo;alayka wa jama&lsquo;a baynakuma fee khayr&rdquo;
             </p>
             <p className="text-xs text-[#123F36] max-w-lg mx-auto mt-2">
@@ -1342,8 +1427,8 @@ const handleConfirmRsvp = (e) => {
         </section>
 
         {/* RSVP ACTION */}
-        <section className="max-w-3xl mx-auto px-4 sm:px-6 py-14 text-center reveal-on-scroll">
-          <div className="group relative w-full overflow-hidden rounded-[28px] border border-[#B9A17A]/30 bg-[#123F36] p-8 sm:p-12 shadow-[0_12px_40px_-16px_rgba(18,63,54,0.3)] transition-all duration-500 hover:border-[#C49A45]/60 space-y-6">
+        <section className="max-w-3xl mx-auto px-4 @min-[640px]:px-6 py-14 text-center reveal-on-scroll">
+          <div className="group relative w-full overflow-hidden rounded-[28px] border border-[#B9A17A]/30 bg-[#123F36] p-8 @min-[640px]:p-12 shadow-[0_12px_40px_-16px_rgba(18,63,54,0.3)] transition-all duration-500 hover:border-[#C49A45]/60 space-y-6">
 
             {/* Top Heart Badge */}
             <div className="w-16 h-16 flex items-center justify-center mx-auto text-[#C49A45] shadow-xs group-hover:scale-105 transition-transform duration-500">
@@ -1355,15 +1440,15 @@ const handleConfirmRsvp = (e) => {
                 Honored Guests
               </div>
 
-              <h3 className="font-poppins text-2xl sm:text-4xl font-medium tracking-tight text-[#FAF8F5]">
+              <h3 className="font-poppins text-2xl @min-[640px]:text-4xl font-medium tracking-tight text-[#FAF8F5]">
                 Confirm Your Blessed Presence
               </h3>
 
-              <p className="text-base sm:text-lg text-[#C49A45] font-light" style={{ fontFamily: 'Amiri, serif' }}>
+              <p className="text-base @min-[640px]:text-lg text-[#C49A45] font-light" style={{ fontFamily: 'Amiri, serif' }}>
                 حُضُورُكُمْ يَسُرُّنَا وَيُبَارِكُ لَنَا
               </p>
 
-              <p className="text-xs sm:text-sm text-[#D4C9A5]/90 mt-2 font-light max-w-md mx-auto leading-relaxed">
+              <p className="text-xs @min-[640px]:text-sm text-[#D4C9A5]/90 mt-2 font-light max-w-md mx-auto leading-relaxed">
                 Your prayers, love, and gracious attendance are requested. Kindly confirm by 15th November 2026 to assist with royal catering arrangements.
               </p>
 
@@ -1378,11 +1463,11 @@ const handleConfirmRsvp = (e) => {
             </div>
 
             {/* Actions */}
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5 pt-3">
+            <div className="flex flex-col @min-[640px]:flex-row items-center justify-center gap-3.5 pt-3">
               <button
                 type="button"
                 onClick={handleConfirmRsvp}
-                className="relative flex min-h-[50px] w-full sm:w-auto items-center justify-center gap-2.5 rounded-full bg-[#C49A45] hover:bg-[#D4B36D] active:scale-95 px-8 py-3.5 text-xs font-semibold tracking-wider uppercase text-[#123F36] transition-all duration-300 shadow-lg cursor-pointer"
+                className="relative flex min-h-[50px] w-full @min-[640px]:w-auto items-center justify-center gap-2.5 rounded-full bg-[#C49A45] hover:bg-[#D4B36D] active:scale-95 px-8 py-3.5 text-xs font-semibold tracking-wider uppercase text-[#123F36] transition-all duration-300 shadow-lg cursor-pointer"
               >
                 <span>Confirm Presence</span>
               </button>
@@ -1390,7 +1475,7 @@ const handleConfirmRsvp = (e) => {
               <button
                 type="button"
                 onClick={handleCopyLink}
-                className="flex min-h-[50px] w-full sm:w-auto items-center justify-center gap-2.5 rounded-full border border-[#C49A45]/35 bg-white/[0.04] hover:bg-white/[0.08] hover:border-[#C49A45] active:scale-95 px-7 py-3.5 text-xs font-semibold tracking-wider uppercase text-[#FAF8F5] transition-all duration-300 cursor-pointer"
+                className="flex min-h-[50px] w-full @min-[640px]:w-auto items-center justify-center gap-2.5 rounded-full border border-[#C49A45]/35 bg-white/[0.04] hover:bg-white/[0.08] hover:border-[#C49A45] active:scale-95 px-7 py-3.5 text-xs font-semibold tracking-wider uppercase text-[#FAF8F5] transition-all duration-300 cursor-pointer"
               >
                 {copied ? <RiCheckLine size={18} className="text-[#C49A45]" /> : <RiFileCopyLine size={18} className="text-[#C49A45]" />}
                 <span>{copied ? 'Link Copied' : 'Share Invitation'}</span>
@@ -1406,7 +1491,7 @@ const handleConfirmRsvp = (e) => {
             Event Etiquette &amp; Warm Requests
           </h3>
 
-          <ul className="space-y-4 text-left text-[13px] sm:text-sm leading-relaxed text-[#123F36] px-5">
+          <ul className="space-y-4 text-left text-[13px] @min-[640px]:text-sm leading-relaxed text-[#123F36] px-5">
 
             <li className="flex items-start gap-3">
               <span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#C49A45]" />
@@ -1438,7 +1523,7 @@ const handleConfirmRsvp = (e) => {
           {/* Subtle Zafaf watermark */}
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 flex items-center justify-center select-none font-poppins text-5xl sm:text-7xl font-semibold tracking-[0.2em] text-white/[0.025]"
+            className="pointer-events-none absolute inset-0 flex items-center justify-center select-none font-poppins text-5xl @min-[640px]:text-7xl font-semibold tracking-[0.2em] text-white/[0.025]"
           >
             ZAFAF
           </span>
@@ -1504,30 +1589,52 @@ const handleConfirmRsvp = (e) => {
       </div>
 
       {/* Dynamic Party Bomb Confetti from RSVP Button */}
-      {partyParticles.length > 0 && (
-        <div className="fixed inset-0 pointer-events-none z-[250] overflow-hidden">
-          {partyParticles.map((p) => (
-            <div
-              key={p.id}
-              className="absolute animate-party-bomb"
-              style={{
-                left: `${p.x}px`,
-                top: `${p.y}px`,
-                width: p.shape === 'ribbon' ? `${p.size * 0.45}px` : `${p.size}px`,
-                height: p.shape === 'ribbon' ? `${p.size * 2.2}px` : `${p.size}px`,
-                backgroundColor: p.color,
-                borderRadius: p.shape === 'circle' ? '50%' : p.shape === 'ribbon' ? '2px' : '3px',
-                transform: p.shape === 'diamond' ? 'rotate(45deg)' : 'none',
-                boxShadow: `0 0 10px ${p.color}80`,
-                '--dx': `${p.dx}px`,
-                '--dy': `${p.dy}px`,
-                '--rot': `${p.rotation}deg`,
-                '--duration': `${p.duration}s`,
-              }}
-            />
-          ))}
-        </div>
-      )}
+      {isFramed
+        ? (effectsOverlayEl ? createPortal(partyLayer, effectsOverlayEl) : null)
+        : partyLayer}
     </div>
   );
+}
+
+// --- MAIN INVITATION COMPONENT ---
+export default function MizaanRoyal({ isPreview = false, invitation = null }) {
+  const isDesktop = useIsDesktop();
+  const isDemoMode = isPreview || !invitation;
+  const isDesktopFramed = isDesktop && isDemoMode;
+
+  const scrollContainerRef = useRef(null);
+  const [effectsOverlayEl, setEffectsOverlayEl] = useState(null);
+  const [demoKey, setDemoKey] = useState(0);
+  const [isEnvelopeUnlocked, setIsEnvelopeUnlocked] = useState(false);
+
+  const handleReplay = useCallback(() => {
+    setIsEnvelopeUnlocked(false);
+    setDemoKey((prev) => prev + 1);
+    scrollContainerRef.current?.scrollTo({ top: 0 });
+  }, []);
+
+  if (isDesktopFramed) {
+    return (
+      <IPhone18DemoStage
+        scrollContainerRef={scrollContainerRef}
+        effectsOverlayRef={setEffectsOverlayEl}
+        lockScroll={!isEnvelopeUnlocked}
+        onReplay={handleReplay}
+        templateName="Mizaan Royal"
+        arabicTitle="الميزان الملكي"
+        templateSlug="mizaan-royal"
+      >
+        <MizaanRoyalContent
+          key={demoKey}
+          invitation={invitation}
+          isFramed={true}
+          scrollContainerRef={scrollContainerRef}
+          effectsOverlayEl={effectsOverlayEl}
+          onUnlockChange={setIsEnvelopeUnlocked}
+        />
+      </IPhone18DemoStage>
+    );
+  }
+
+  return <MizaanRoyalContent invitation={invitation} />;
 }
