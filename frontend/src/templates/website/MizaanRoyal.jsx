@@ -686,16 +686,15 @@ const VideoHero = ({ onUnlock, invitation, scrollContainerRef = null }) => {
           onClick={handleTap}
         >
           <DotMatrixLoader text="PREPARING YOUR INVITATION" />
-        
+
         </div>
       )}
 
       {/* Tap to Open Overlay */}
       {isVideoLoaded && (
         <div
-          className={`absolute inset-0 flex items-center justify-center bg-black/40 z-10 transition-opacity duration-700 ${
-            isPlaying ? 'opacity-0 pointer-events-none' : 'opacity-100'
-          }`}
+          className={`absolute inset-0 flex items-center justify-center bg-black/40 z-10 transition-opacity duration-700 ${isPlaying ? 'opacity-0 pointer-events-none' : 'opacity-100'
+            }`}
         >
           {!isOpening && (
             <div className="DXRigraf text-[#d4af37] font-serif text-lg @min-[640px]:text-xl tracking-widest uppercase border border-[#d4af37]/50 px-8 py-3.5 rounded-full backdrop-blur-md bg-black/50 shadow-[0_0_25px_rgba(212,175,55,0.25)] animate-pulse">
@@ -875,78 +874,78 @@ function MizaanRoyalContent({
   const [partyParticles, setPartyParticles] = useState([]);
   const [rsvpCount, setRsvpCount] = useState(0);
 
-const handleConfirmRsvp = (e) => {
-  const button = e.currentTarget;
-  const rect = button.getBoundingClientRect();
+  const handleConfirmRsvp = (e) => {
+    const button = e.currentTarget;
+    const rect = button.getBoundingClientRect();
 
-  let originX = rect.left + rect.width / 2;
-  let originY = rect.top + rect.height / 2;
+    let originX = rect.left + rect.width / 2;
+    let originY = rect.top + rect.height / 2;
 
-  if (isFramed && effectsOverlayEl) {
-    const overlayRect = effectsOverlayEl.getBoundingClientRect();
-    const scaleX = overlayRect.width ? effectsOverlayEl.clientWidth / overlayRect.width : 1;
-    const scaleY = overlayRect.height ? effectsOverlayEl.clientHeight / overlayRect.height : 1;
-    originX = (originX - overlayRect.left) * scaleX;
-    originY = (originY - overlayRect.top) * scaleY;
-  }
+    if (isFramed && effectsOverlayEl) {
+      const overlayRect = effectsOverlayEl.getBoundingClientRect();
+      const scaleX = overlayRect.width ? effectsOverlayEl.clientWidth / overlayRect.width : 1;
+      const scaleY = overlayRect.height ? effectsOverlayEl.clientHeight / overlayRect.height : 1;
+      originX = (originX - overlayRect.left) * scaleX;
+      originY = (originY - overlayRect.top) * scaleY;
+    }
 
-  setRsvpCount((prev) => prev + 1);
+    setRsvpCount((prev) => prev + 1);
 
-  const colors = [
-    '#C49A45',
-    '#D4AF37',
-    '#F3E6C4',
-    '#FAF8F5',
-    '#E8D5A3',
-    '#A88746',
-  ];
+    const colors = [
+      '#C49A45',
+      '#D4AF37',
+      '#F3E6C4',
+      '#FAF8F5',
+      '#E8D5A3',
+      '#A88746',
+    ];
 
-  const batchId = `${Date.now()}-${Math.random()}`;
+    const batchId = `${Date.now()}-${Math.random()}`;
 
-  const newBatch = Array.from({ length: 65 }, (_, i) => {
-    const angle =
-      -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 1.5;
+    const newBatch = Array.from({ length: 65 }, (_, i) => {
+      const angle =
+        -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 1.5;
 
-    const speed = 100 + Math.random() * 260;
-    const type = Math.random();
+      const speed = 100 + Math.random() * 260;
+      const type = Math.random();
 
-    return {
-      id: `${batchId}-${i}`,
-      batchId,
-      x: originX,
-      y: originY,
-      dx: Math.cos(angle) * speed,
-      dy: Math.sin(angle) * speed - 45,
-      gravity: 420 + Math.random() * 300,
-      drag: 0.985 + Math.random() * 0.012,
-      size: 3 + Math.random() * 5,
-      color: colors[Math.floor(Math.random() * colors.length)],
-      shape:
-        type > 0.72
-          ? 'ribbon'
-          : type > 0.42
-            ? 'diamond'
-            : 'circle',
-      rotation: Math.random() * 360,
-      rotationSpeed: (Math.random() - 0.5) * 540,
-      sway: 10 + Math.random() * 30,
-      swaySpeed: 1 + Math.random() * 2,
-      phase: Math.random() * Math.PI * 2,
-      delay: Math.random() * 0.12,
-      duration: 1.8 + Math.random() * 1.2,
-    };
-  });
+      return {
+        id: `${batchId}-${i}`,
+        batchId,
+        x: originX,
+        y: originY,
+        dx: Math.cos(angle) * speed,
+        dy: Math.sin(angle) * speed - 45,
+        gravity: 420 + Math.random() * 300,
+        drag: 0.985 + Math.random() * 0.012,
+        size: 3 + Math.random() * 5,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        shape:
+          type > 0.72
+            ? 'ribbon'
+            : type > 0.42
+              ? 'diamond'
+              : 'circle',
+        rotation: Math.random() * 360,
+        rotationSpeed: (Math.random() - 0.5) * 540,
+        sway: 10 + Math.random() * 30,
+        swaySpeed: 1 + Math.random() * 2,
+        phase: Math.random() * Math.PI * 2,
+        delay: Math.random() * 0.12,
+        duration: 1.8 + Math.random() * 1.2,
+      };
+    });
 
-  // Append a fresh burst on EVERY click.
-  setPartyParticles((prev) => [...prev, ...newBatch]);
+    // Append a fresh burst on EVERY click.
+    setPartyParticles((prev) => [...prev, ...newBatch]);
 
-  // Remove only this click's particles.
-  window.setTimeout(() => {
-    setPartyParticles((prev) =>
-      prev.filter((particle) => particle.batchId !== batchId)
-    );
-  }, 3400);
-};
+    // Remove only this click's particles.
+    window.setTimeout(() => {
+      setPartyParticles((prev) =>
+        prev.filter((particle) => particle.batchId !== batchId)
+      );
+    }, 3400);
+  };
 
   // Link copy
   const [copied, setCopied] = useState(false);
@@ -1484,52 +1483,12 @@ const handleConfirmRsvp = (e) => {
           </div>
         </section>
 
-        {/* ETIQUETTE */}
-        <section className="max-w-xl mx-auto px-6 py-8 reveal-on-scroll">
-
-          <h3 className="mb-5 text-center font-semibold text-[#C49A45] uppercase tracking-[0.12em] text-[13px]">
-            Event Etiquette &amp; Warm Requests
-          </h3>
-
-          <ul className="space-y-4 text-left text-[13px] @min-[640px]:text-sm leading-relaxed text-[#123F36] px-5">
-
-            <li className="flex items-start gap-3">
-              <span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#C49A45]" />
-              <p>
-                Modest Islamic formal attire is kindly requested for both ceremonies.
-              </p>
-            </li>
-
-            <li className="flex items-start gap-3">
-              <span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#C49A45]" />
-              <p>
-                Please refrain from photography during private gatherings for ladies.
-              </p>
-            </li>
-
-            <li className="flex items-start gap-3">
-              <span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#C49A45]" />
-              <p>
-                In keeping with the Sunnah, our celebrations will be strictly music-free.
-              </p>
-            </li>
-
-          </ul>
-        </section>
-
         {/* FOOTER */}
-        <footer className="relative z-10 w-full overflow-hidden border-t border-[#B9A17A]/25 bg-[#123F36] px-6 pb-10 pt-8 text-center reveal-on-scroll">
+        <footer className="relative z-10 w-full overflow-hidden border-t border-[#B9A17A]/25 bg-[#123F36] px-6 pb-10 pt-8 text-center">
 
-          {/* Subtle Zafaf watermark */}
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 flex items-center justify-center select-none font-poppins text-5xl @min-[640px]:text-7xl font-semibold tracking-[0.2em] text-white/[0.025]"
-          >
-            ZAFAF
-          </span>
+          <div className="relative z-10 mx-auto flex max-w-md flex-col items-center gap-2">
 
-          <div className="relative z-10 mx-auto flex max-w-md flex-col items-center gap-4">
-
+            
             {/* Brand Logo */}
             <a
               href="https://zafaf.mizaantech.co.in/"
@@ -1545,18 +1504,6 @@ const handleConfirmRsvp = (e) => {
               />
             </a>
 
-            {/* Invitation Credit */}
-            <div className="space-y-1.5">
-              <p className="text-[10px] font-medium uppercase tracking-[0.24em] text-[#C49A45]">
-                Thoughtfully Crafted for Your Special Day
-              </p>
-
-              <p className="text-xs leading-relaxed text-[#FAF8F5]/75">
-                A bespoke digital wedding invitation, designed with elegance,
-                meaningful details, and timeless simplicity.
-              </p>
-            </div>
-
             {/* Divider */}
             <div className="flex items-center gap-3 py-1">
               <span className="h-px w-8 bg-[#C49A45]/40" />
@@ -1564,23 +1511,8 @@ const handleConfirmRsvp = (e) => {
               <span className="h-px w-8 bg-[#C49A45]/40" />
             </div>
 
-            {/* Call to Action */}
-            <div className="space-y-3">
-              <p className="text-[11px] text-[#FAF8F5]/60">
-                Love the design? Let us create yours.
-              </p>
-
-              <Link
-                to="/order?template=mizaan-royal&type=Web+Invitation"
-                className="inline-flex items-center justify-center gap-2 rounded-full border border-[#C49A45]/50 px-5 py-2.5 text-xs font-medium text-[#FAF8F5] transition-all duration-300 hover:border-[#C49A45] hover:bg-[#C49A45] hover:text-[#123F36]"
-              >
-                Create Your Own Invitation
-                <RiArrowRightLine size={14} />
-              </Link>
-            </div>
-
             {/* Copyright */}
-            <p className="pt-1 text-[9px] tracking-wide text-[#FAF8F5]/40">
+            <p className="text-[11px] tracking-wide text-[#FAF8F5]/40">
               Designed with care by Zafaf Atelier
             </p>
 

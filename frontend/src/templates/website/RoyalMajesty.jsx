@@ -1397,51 +1397,11 @@ const handleConfirmRsvp = (e) => {
           </div>
         </section>
 
-        {/* ETIQUETTE */}
-        <section className="max-w-xl mx-auto px-6 py-8 reveal-on-scroll">
-
-          <h3 className="mb-5 text-center font-semibold text-[#C49A45] uppercase tracking-[0.12em] text-[13px]">
-            Event Etiquette &amp; Warm Requests
-          </h3>
-
-          <ul className="space-y-4 text-left text-[13px] sm:text-sm leading-relaxed text-[#123F36] px-5">
-
-            <li className="flex items-start gap-3">
-              <span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#C49A45]" />
-              <p>
-                Modest Islamic formal attire is kindly requested for both ceremonies.
-              </p>
-            </li>
-
-            <li className="flex items-start gap-3">
-              <span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#C49A45]" />
-              <p>
-                Please refrain from photography during private gatherings for ladies.
-              </p>
-            </li>
-
-            <li className="flex items-start gap-3">
-              <span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#C49A45]" />
-              <p>
-                In keeping with the Sunnah, our celebrations will be strictly music-free.
-              </p>
-            </li>
-
-          </ul>
-        </section>
 
         {/* FOOTER */}
-        <footer className="relative z-10 w-full overflow-hidden border-t border-[#B9A17A]/25 bg-[#123F36] px-6 pb-10 pt-8 text-center reveal-on-scroll">
+        <footer className="relative z-10 w-full overflow-hidden border-t border-[#B9A17A]/25 bg-[#123F36] px-6 pb-10 pt-8 text-center">
 
-          {/* Subtle Zafaf watermark */}
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 flex items-center justify-center select-none font-poppins text-5xl sm:text-7xl font-semibold tracking-[0.2em] text-white/[0.025]"
-          >
-            ZAFAF
-          </span>
-
-          <div className="relative z-10 mx-auto flex max-w-md flex-col items-center gap-4">
+          <div className="relative z-10 mx-auto flex max-w-md flex-col items-center gap-2">
 
             {/* Brand Logo */}
             <a
@@ -1458,18 +1418,6 @@ const handleConfirmRsvp = (e) => {
               />
             </a>
 
-            {/* Invitation Credit */}
-            <div className="space-y-1.5">
-              <p className="text-[10px] font-medium uppercase tracking-[0.24em] text-[#C49A45]">
-                Thoughtfully Crafted for Your Special Day
-              </p>
-
-              <p className="text-xs leading-relaxed text-[#FAF8F5]/75">
-                A bespoke digital wedding invitation, designed with elegance,
-                meaningful details, and timeless simplicity.
-              </p>
-            </div>
-
             {/* Divider */}
             <div className="flex items-center gap-3 py-1">
               <span className="h-px w-8 bg-[#C49A45]/40" />
@@ -1477,23 +1425,8 @@ const handleConfirmRsvp = (e) => {
               <span className="h-px w-8 bg-[#C49A45]/40" />
             </div>
 
-            {/* Call to Action */}
-            <div className="space-y-3">
-              <p className="text-[11px] text-[#FAF8F5]/60">
-                Love the design? Let us create yours.
-              </p>
-
-              <Link
-                to="/order?template=mizaan-royal&type=Web+Invitation"
-                className="inline-flex items-center justify-center gap-2 rounded-full border border-[#C49A45]/50 px-5 py-2.5 text-xs font-medium text-[#FAF8F5] transition-all duration-300 hover:border-[#C49A45] hover:bg-[#C49A45] hover:text-[#123F36]"
-              >
-                Create Your Own Invitation
-                <RiArrowRightLine size={14} />
-              </Link>
-            </div>
-
             {/* Copyright */}
-            <p className="pt-1 text-[9px] tracking-wide text-[#FAF8F5]/40">
+            <p className="text-[11px] tracking-wide text-[#FAF8F5]/40">
               Designed with care by Zafaf Atelier
             </p>
 
